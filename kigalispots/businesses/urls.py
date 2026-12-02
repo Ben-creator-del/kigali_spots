@@ -9,6 +9,7 @@ from .views import (
     DashboardView,
     BusinessMemberManageView,
     BusinessMemberRemoveView,
+    BusinessOwnershipTransferView,
     MemberInvitationAcceptView,
     MemberInvitationsView,
     OpeningHoursManageView,

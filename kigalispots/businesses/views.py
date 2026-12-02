@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth import get_user_model
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -50,6 +50,29 @@ class BusinessContributorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
             return super().handle_no_permission()
         messages.error(self.request, "You do not have permission to manage this business.")
         return redirect("dashboard" if self.request.user.role == "BUSINESS_OWNER" else "home")
+
+
+class BusinessOwnershipTransferView(LoginRequiredMixin, View):
+    def post(self, request, slug):
+        business = get_object_or_404(Business, slug=slug)
+        if business.owner_id != request.user.pk:
+            raise PermissionDenied
+        email = request.POST.get("email", "").strip().lower()
+        if not email:
+            messages.error(request, "Enter the email address of the new business owner.")
+            return redirect("business_edit", slug=business.slug)
+        User = get_user_model()
+        new_owner = User.objects.filter(email__iexact=email).first()
+        if new_owner is None:
+            messages.error(request, "No account was found for that email.")
+            return redirect("business_edit", slug=business.slug)
+        try:
+            transfer_business_owner(business.pk, new_owner, request.user)
+        except (PermissionDenied, ValidationError) as error:
+            messages.error(request, str(error))
+            return redirect("business_edit", slug=business.slug)
+        messages.success(request, "Business ownership transferred.")
+        return redirect("dashboard")
 
 
 class BusinessMemberManageView(LoginRequiredMixin, View):
