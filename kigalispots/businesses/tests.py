@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -15,7 +15,7 @@ from .models import (
     BusinessUpdate,
     FeaturedPlacement,
 )
-from .services import activate_featured_placement, activate_subscription
+from .services import activate_featured_placement, activate_subscription, transfer_business_owner
 
 User = get_user_model()
 
@@ -161,6 +161,30 @@ class MerchantIntegrityTests(TestCase):
             ends_at=timezone.now() + timedelta(days=30),
         )
 
+    def test_owner_transfer_is_explicit_and_role_restricted(self):
+        new_owner = User.objects.create_user(
+            email="new-owner@example.com",
+            password="Testpass123!",
+            role="BUSINESS_OWNER",
+        )
+        customer = User.objects.create_user(
+            email="not-owner@example.com",
+            password="Testpass123!",
+            role="CUSTOMER",
+        )
+        transferred = transfer_business_owner(
+            self.business.pk,
+            new_owner,
+            self.owner,
+        )
+        self.assertEqual(transferred.owner, new_owner)
+        with self.assertRaises(ValidationError):
+            transfer_business_owner(
+                self.business.pk,
+                customer,
+                new_owner,
+            )
+
     def test_pending_subscription_does_not_entitle_feature(self):
         self.assertFalse(self.subscription.is_entitled())
 
@@ -171,8 +195,9 @@ class MerchantIntegrityTests(TestCase):
 
     def test_expired_subscription_does_not_retain_feature_entitlement(self):
         self.subscription.status = BusinessSubscription.Status.ACTIVE
+        self.subscription.starts_at = timezone.now() - timedelta(days=30)
         self.subscription.ends_at = timezone.now() - timedelta(minutes=1)
-        self.subscription.save(update_fields=["status", "ends_at", "updated_at"])
+        self.subscription.save(update_fields=["status", "starts_at", "ends_at", "updated_at"])
         self.subscription.expire_if_needed()
         self.subscription.refresh_from_db()
         self.assertEqual(self.subscription.status, BusinessSubscription.Status.EXPIRED)
