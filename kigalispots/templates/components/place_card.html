@@ -1,0 +1,40 @@
+<a href="{% url 'place_detail' slug=place.slug %}" class="place-card" data-tilt>
+  <div class="place-card-media">
+    {% if place.cover_image %}
+      <img src="{{ place.cover_image.url }}" alt="{{ place.name }}" loading="lazy">
+    {% else %}
+      <div class="place-card-mark">
+        {% with first=place.place_intents.all.0 %}
+          {% if first %}{% include 'components/intent_icon.html' with slug=first.intent.slug size='lg' %}{% else %}{% include 'components/intent_icon.html' with slug='' size='lg' %}{% endif %}
+        {% endwith %}
+      </div>
+    {% endif %}
+    <span class="badge badge-dark zone-badge">{{ place.zone.name }}</span>
+    {% if place.verified %}
+      <span class="badge badge-verified verified-badge">
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+        Verified
+      </span>
+    {% else %}
+      <span class="badge badge-pending verified-badge">Pending review</span>
+    {% endif %}
+  </div>
+  <div class="place-card-body">
+    <h3>{{ place.name }}</h3>
+    <p class="place-card-business">{{ place.business.name }}</p>
+    {% if place.address %}<p class="place-card-address">{{ place.address }}</p>{% endif %}
+    <p class="place-card-address">
+      {% if place.price_level %}<span>{{ place.price_level_display }}</span>{% endif %}
+      {% if place.rating_average %}<span aria-label="{{ place.rating_average|floatformat:1 }} out of 5 stars">{{ place.rating_average|floatformat:1 }} ★</span>{% endif %}
+      {% if place.review_count %}<span>{{ place.review_count }} review{{ place.review_count|pluralize }}</span>{% endif %}
+    </p>
+    <div class="place-card-tags">
+      {% for pi in place.place_intents.all|slice:":3" %}
+        <span class="badge badge-emerald">{{ pi.intent.name }}</span>
+      {% endfor %}
+      {% for pa in place.place_amenities.all|slice:":2" %}
+        <span class="badge badge-slate">{{ pa.amenity.name }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</a>

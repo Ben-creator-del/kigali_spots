@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Review {{ place.name }} — KigaliSpots{% endblock %}
+
+{% block content %}
+<section class="container-page py-10">
+  <div class="mx-auto max-w-xl card p-6">
+    <p class="eyebrow">Visitor review</p>
+    <h1 class="h2 mt-2">Review {{ place.name }}</h1>
+    <p class="mt-2 text-sm text-slate-600">Your review will be visible after moderation.</p>
+    <form method="post" class="mt-6 space-y-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="text-sm text-red-700">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-medium">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="mt-1 text-sm text-red-700">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Submit review</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

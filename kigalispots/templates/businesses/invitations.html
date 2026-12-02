@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Business invitations — KigaliSpots{% endblock %}
+
+{% block content %}
+<section class="container-page max-w-3xl py-10">
+  <p class="eyebrow">Your account</p>
+  <h1 class="h2 mt-1">Business invitations</h1>
+  <ul class="mt-6 space-y-3">
+    {% for invitation in invitations %}
+      <li class="card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <p class="font-semibold text-slate-900">{{ invitation.business.name }}</p>
+          <p class="text-sm text-slate-600">{{ invitation.get_role_display }} invitation</p>
+        </div>
+        <form method="post" action="{% url 'business_invitation_accept' pk=invitation.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-sm" type="submit">Accept invitation</button>
+        </form>
+      </li>
+    {% empty %}
+      <li class="card p-6 text-sm text-slate-500">You do not have any pending business invitations.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

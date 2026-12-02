@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ intent.name }} places in Kigali — KigaliSpots{% endblock %}
+{% block meta_description %}{{ intent.blurb }} in Kigali.{% endblock %}
+
+{% block content %}
+<div class="container-page pt-6">
+
+  <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-emerald-100 px-6 py-9 sm:px-10">
+    <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-emerald-200/50 blur-3xl"></div>
+    <nav class="relative text-sm text-slate-500" aria-label="Breadcrumb">
+      <a href="{% url 'categories' %}" class="hover:text-emerald-700">Categories</a> <span class="mx-1">/</span> <span class="text-slate-800">{{ intent.name }}</span>
+    </nav>
+    <div class="relative mt-4 flex items-center gap-4">
+      {% include 'components/intent_icon.html' with slug=intent.slug size='lg' %}
+      <div>
+        <h1 class="h1 !text-3xl sm:!text-4xl">{{ intent.name }} in Kigali</h1>
+        <p class="mt-1 text-slate-600">{{ intent.blurb }}</p>
+      </div>
+    </div>
+  </section>
+
+  {# Switch intent #}
+  <div class="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+    {% for other in intents %}
+      <a href="{% url 'intent_detail' slug=other.slug %}" class="chip shrink-0 {% if other.slug == intent.slug %}chip-active{% endif %}">
+        {% include 'components/intent_icon.html' with slug=other.slug size='sm' %}{{ other.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  {# Zone + sort filters (HTMX swaps only #results) #}
+  <form action="{% url 'intent_detail' slug=intent.slug %}" method="get"
+        hx-get="{% url 'intent_detail' slug=intent.slug %}" hx-target="#results" hx-push-url="true" hx-indicator="#results"
+        hx-trigger="change, submit"
+        class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="sm:w-56">
+      <label for="zone" class="sr-only">Zone</label>
+      <select id="zone" name="zone" class="field-select">
+        <option value="">All zones</option>
+        {% for z in zones %}<option value="{{ z.slug }}" {% if selected_zone == z.slug %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="sm:w-48">
+      <label for="sort" class="sr-only">Sort by</label>
+      <select id="sort" name="sort" class="field-select">
+        {% for key, label in sort_options %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <noscript><button type="submit" class="btn btn-primary">Apply</button></noscript>
+  </form>
+
+  <section class="mt-6" aria-live="polite">
+    <div id="results">{% include 'intents/_places_list.html' %}</div>
+  </section>
+</div>
+{% endblock %}

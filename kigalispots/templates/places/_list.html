@@ -1,0 +1,42 @@
+{% comment %}
+Results fragment: returned alone for in-page HTMX requests, and included in
+full pages (search + intent). Needs: places, page_obj, result_count, querystring.
+{% endcomment %}
+<div class="mb-4 flex items-center justify-between">
+  <p class="text-sm font-medium text-slate-500"><span class="font-bold text-slate-900">{{ result_count }}</span> place{{ result_count|pluralize }} found</p>
+</div>
+
+{% if places %}
+  <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {% for place in places %}
+      {% include 'components/place_card.html' with place=place %}
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-8 flex items-center justify-center gap-3" aria-label="Pagination">
+      {% if page_obj.has_previous %}
+        <a href="{{ request.path }}?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
+           hx-get="{{ request.path }}?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
+           hx-target="#results" hx-push-url="true" hx-swap="innerHTML show:top"
+           class="btn btn-secondary btn-sm">&larr; Previous</a>
+      {% endif %}
+      <span class="text-sm text-slate-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="{{ request.path }}?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
+           hx-get="{{ request.path }}?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
+           hx-target="#results" hx-push-url="true" hx-swap="innerHTML show:top"
+           class="btn btn-secondary btn-sm">Next &rarr;</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card flex flex-col items-center px-6 py-16 text-center">
+    <div class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    </div>
+    <p class="mt-4 text-lg font-bold text-slate-900">No places found</p>
+    <p class="mt-1 max-w-sm text-sm text-slate-500">Try a different keyword, or remove a filter to see more places.</p>
+    <a href="{% url 'place_search' %}" class="btn btn-primary mt-5">Clear search</a>
+  </div>
+{% endif %}

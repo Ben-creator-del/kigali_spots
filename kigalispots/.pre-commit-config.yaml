@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: django-template-check
+        name: Django system and template check
+        entry: python scripts/validate_templates.py
+        language: system
+        types: [python]
+        pass_filenames: false

@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}KigaliSpots — Discover Kigali, one place at a time{% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+
+{% block content %}
+<section class="home-hero">
+  <div class="container-page home-grid">
+    <div class="reveal is-visible">
+      <span class="hero-proof"><span class="hero-proof-dot"></span>Intent-based discovery · Verified places</span>
+      <h1 class="hero-title">Discover Kigali,<span>One place at a time.</span></h1>
+      <p class="hero-copy lead">Find the right café, restaurant, workspace, hotel or date spot for exactly what you need, right now.</p>
+
+      <form action="{% url 'place_search' %}" method="get" class="hero-search" role="search">
+        <div class="hero-search-row">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <label class="skip-link" for="home-q">Search places</label>
+          <input id="home-q" name="q" type="search" placeholder="Search places, intents or locations">
+        </div>
+        <button type="submit" class="btn btn-primary">Explore Kigali</button>
+      </form>
+
+      <div class="hero-intents">
+        {% for intent in intents %}
+          <a href="{% url 'intent_detail' slug=intent.slug %}" class="chip">{% include 'components/intent_icon.html' with slug=intent.slug size='sm' %}{{ intent.name }}</a>
+        {% endfor %}
+        <a href="{% url 'categories' %}" class="chip">{% include 'components/intent_icon.html' with slug='explore' size='sm' %}Explore</a>
+      </div>
+
+      <div class="hero-stats">
+        <span class="hero-stat"><i></i>Verified places</span>
+        <span class="hero-stat"><i></i>Freshness first</span>
+        {% if verified_total %}<span class="hero-stat"><i></i>{{ verified_total }} places live</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="hero-orbit reveal" data-tilt>
+      <span class="float-note"><strong>Trending now</strong>{% if featured_place %}{{ featured_place.name }}{% else %}Kigali discoveries{% endif %}</span>
+      <div class="orbit-ring"></div>
+      {% if featured_place %}
+        <a href="{% url 'place_detail' slug=featured_place.slug %}" class="hero-feature glass-card">
+          <div class="hero-feature-image">
+            {% if featured_place.cover_image %}
+              <img src="{{ featured_place.cover_image.url }}" alt="{{ featured_place.name }}" style="width:100%;height:100%;object-fit:cover">
+            {% else %}
+              {% with first=featured_place.place_intents.all.0 %}
+                {% include 'components/intent_icon.html' with slug=first.intent.slug size='lg' %}
+              {% endwith %}
+            {% endif %}
+          </div>
+          <div class="hero-feature-body">
+            <div class="hero-feature-top">
+              <div>
+                <h2>{{ featured_place.name }}</h2>
+                <p>{{ featured_place.zone.name }}</p>
+              </div>
+              <span class="badge badge-verified">Verified</span>
+            </div>
+            <div class="hero-feature-tags">
+              {% for pi in featured_place.place_intents.all|slice:":3" %}<span class="badge badge-emerald">{{ pi.intent.name }}</span>{% endfor %}
+            </div>
+          </div>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-page">
+    <div class="section-head reveal">
+      <div><p class="eyebrow">Freshness first</p><h2 class="h2">Fresh in Kigali</h2></div>
+      <div class="carousel-controls">
+        <a href="{% url 'place_search' %}" class="btn btn-secondary btn-sm">View all places</a>
+      </div>
+    </div>
+    {% if fresh_places %}
+      <div id="fresh-places" class="fresh-strip reveal stagger" role="region" aria-roledescription="carousel" aria-label="Fresh places in Kigali" tabindex="0">
+        {% for place in fresh_places %}
+          <div style="--i:{{ forloop.counter0 }}">{% include 'components/place_card.html' with place=place %}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="glass-card reveal" style="padding:48px 20px;text-align:center">
+        <p class="eyebrow">The map is warming up</p>
+        <h2 class="h2">No places yet</h2>
+        <p class="lead">Be the first to list a place in Kigali.</p>
+        <a href="{% url 'register' %}?type=business" class="btn btn-primary">List your business</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" style="padding-top:16px">
+  <div class="container-page discovery-grid">
+    <div class="glass-card discovery-card reveal">
+      <h2>What are you looking for?</h2>
+      <p class="discovery-subtitle">Browse by intent</p>
+      <div class="intent-grid stagger">
+        {% for intent in intents %}
+          <a href="{% url 'intent_detail' slug=intent.slug %}" class="intent-link" style="--i:{{ forloop.counter0 }}">
+            {% include 'components/intent_icon.html' with slug=intent.slug %}
+            <strong>{{ intent.name }}</strong>
+            <small>{{ intent.place_total }} place{{ intent.place_total|pluralize }}</small>
+          </a>
+        {% endfor %}
+        <a href="{% url 'categories' %}" class="intent-link">
+          {% include 'components/intent_icon.html' with slug='explore' %}
+          <strong>Explore</strong><small>All categories</small>
+        </a>
+      </div>
+    </div>
+
+    <div class="glass-card discovery-card reveal">
+      <h2>Explore Kigali</h2>
+      <p class="discovery-subtitle">Browse by zone</p>
+      <div class="zone-grid stagger">
+        {% for zone in zones %}
+          <a href="{% url 'place_search' %}?zone={{ zone.slug }}" class="zone-link" style="--i:{{ forloop.counter0 }}">
+            <strong>{{ zone.name }}</strong><small>{{ zone.place_total }} place{{ zone.place_total|pluralize }}</small>
+          </a>
+        {% empty %}
+          <p class="lead">Zones will appear once they are added.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card business-cta reveal">
+      <p class="eyebrow">For local businesses</p>
+      <h2 class="h2">Own a business?</h2>
+      <p>List your place and reach people searching for exactly what you offer.</p>
+      {% if user.is_authenticated and user.role == 'BUSINESS_OWNER' %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Open dashboard</a>
+      {% else %}
+        <a href="{% url 'register' %}?type=business" class="btn btn-primary">Create business</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:16px">
+  <div class="container-page value-grid reveal">
+    <div class="value-item">{% include 'components/intent_icon.html' with slug='' size='sm' %}<div><strong>Intent discovery</strong><span>Find places for what you need</span></div></div>
+    <div class="value-item">{% include 'components/intent_icon.html' with slug='work' size='sm' %}<div><strong>Verified places</strong><span>Checked before they go live</span></div></div>
+    <div class="value-item">{% include 'components/intent_icon.html' with slug='stay' size='sm' %}<div><strong>Freshness first</strong><span>Recent places stay visible</span></div></div>
+    <div class="value-item">{% include 'components/intent_icon.html' with slug='meet' size='sm' %}<div><strong>Fair visibility</strong><span>Every business gets a chance</span></div></div>
+  </div>
+</section>
+{% endblock %}

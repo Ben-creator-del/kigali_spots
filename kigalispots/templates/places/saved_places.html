@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Saved places — KigaliSpots{% endblock %}
+
+{% block content %}
+<section class="container-page py-10">
+  <div class="section-head">
+    <div><p class="eyebrow">Your list</p><h1 class="h2">Saved places</h1></div>
+  </div>
+  {% if places %}
+    <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for place in places %}{% include 'components/place_card.html' with place=place %}{% endfor %}
+    </div>
+  {% else %}
+    <div class="card mt-6 p-8 text-center">
+      <h2 class="h2">No saved places yet</h2>
+      <p class="mt-2 text-sm text-slate-600">Save a place to find it here later.</p>
+      <a class="btn btn-primary mt-4" href="{% url 'place_search' %}">Discover places</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

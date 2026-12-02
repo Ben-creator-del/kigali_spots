@@ -1,0 +1,22 @@
+<footer class="site-footer">
+  <div class="container-page">
+    <div class="footer-grid">
+      <div>
+        <a href="{% url 'home' %}" class="brand"><span class="brand-mark">K</span><span>KIGALI<em>SPOTS</em></span></a>
+        <p style="max-width:300px;font-size:.82rem">Discover Kigali smarter. Find the right place for what you need, right now.</p>
+      </div>
+      <div><p class="footer-title"><strong>Explore</strong></p><ul class="footer-list"><li><a href="{% url 'place_search' %}">Discover</a></li><li><a href="{% url 'categories' %}">Categories</a></li></ul></div>
+      <div><p class="footer-title"><strong>For business</strong></p><ul class="footer-list">
+        {% if user.is_authenticated and user.role == 'BUSINESS_OWNER' %}
+          <li><a href="{% url 'dashboard' %}">Dashboard</a></li><li><a href="{% url 'place_create' %}">Add a place</a></li>
+        {% else %}
+          <li><a href="{% url 'register' %}?type=business">List your business</a></li><li><a href="{% url 'login' %}">Business login</a></li>
+        {% endif %}
+      </ul></div>
+      <div><p class="footer-title"><strong>Account</strong></p><ul class="footer-list">
+        {% if user.is_authenticated %}<li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="footer-list-button">Log out</button></form></li>{% else %}<li><a href="{% url 'login' %}">Log in</a></li><li><a href="{% url 'register' %}">Create account</a></li>{% endif %}
+      </ul></div>
+    </div>
+    <div class="footer-bottom"><span>&copy; {% now "Y" %} KigaliSpots. All rights reserved.</span><span>Made in Kigali, Rwanda</span></div>
+  </div>
+</footer>

@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ place.name }} — {{ place.zone.name }} — KigaliSpots{% endblock %}
+{% block meta_description %}{{ place.description|default:place.address|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<div class="container-page pt-4 sm:pt-6">
+
+  <p class="eyebrow mb-3">{{ place.zone.name }} · {% if place.place_categories.all.0 %}{{ place.place_categories.all.0.category.name }}{% else %}Kigali place{% endif %}</p>
+
+  {% if is_pending %}
+    <div class="mb-4 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+      <span class="badge badge-pending shrink-0">Pending review</span>
+      <p>This place is only visible to you{% if user.is_staff %} and staff{% endif %}. It will appear publicly once KigaliSpots verifies it.</p>
+    </div>
+  {% endif %}
+
+  {# ---------- Hero image ---------- #}
+  <div class="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-100 to-emerald-300 shadow-card sm:aspect-[21/9]">
+    {% if place.cover_image %}
+      <img src="{{ place.cover_image.url }}" alt="{{ place.name }}" class="h-full w-full object-cover">
+    {% else %}
+      <div class="flex h-full w-full items-center justify-center">
+        {% with first=place.place_intents.all.0 %}{% include 'components/intent_icon.html' with slug=first.intent.slug size='lg' %}{% endwith %}
+      </div>
+    {% endif %}
+    <div class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent"></div>
+    <span class="badge badge-dark absolute left-4 top-4">{{ place.zone.name }}</span>
+  </div>
+
+  <div class="mt-6 grid gap-8 lg:grid-cols-[1fr_340px]">
+
+    {# ---------- Main column ---------- #}
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{{ place.name }}</h1>
+        {% if place.verified %}
+          <span class="badge badge-verified">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+            Verified
+          </span>
+        {% endif %}
+      </div>
+      <p class="mt-2 flex items-center gap-1.5 text-slate-500">
+        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        {{ place.address }}, {{ place.zone.name }}
+      </p>
+      {% if place.price_level or place.average_price %}
+        <p class="mt-3 text-sm font-semibold text-slate-700">
+          {% if place.price_level %}{{ place.price_level_display }}{% endif %}
+          {% if place.average_price %} · About {{ place.price_currency }} {{ place.average_price|floatformat:0 }} {{ place.get_price_basis_display|lower }}{% endif %}
+          {% if place.price_description %}<span class="font-normal text-slate-500"> — {{ place.price_description }}</span>{% endif %}
+          {% if place.price_updated_at %}<span class="block text-xs font-normal text-slate-500">Estimate last confirmed {{ place.price_updated_at|date:"M j, Y" }}</span>{% endif %}
+        </p>
+      {% endif %}
+      {% if user.is_authenticated and not is_owner %}
+        <form method="post" action="{% url 'saved_place_toggle' slug=place.slug %}" class="mt-3">
+          {% csrf_token %}
+          <button class="btn btn-secondary btn-sm" type="submit">Save this place</button>
+        </form>
+      {% endif %}
+
+      {# Intent tags #}
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for pi in place.place_intents.all %}
+          <a href="{% url 'intent_detail' slug=pi.intent.slug %}" class="chip">
+            {% include 'components/intent_icon.html' with slug=pi.intent.slug size='sm' %}{{ pi.intent.name }}
+          </a>
+        {% endfor %}
+        {% for pc in place.place_categories.all %}
+          <a href="{% url 'place_search' %}?category={{ pc.category.slug }}" class="chip">{{ pc.category.name }}</a>
+        {% endfor %}
+      </div>
+
+      {# Trust snapshot (real data only) #}
+      <section class="card mt-6 p-5" aria-labelledby="trust-heading">
+        <h2 id="trust-heading" class="text-base font-bold text-slate-900">Trust snapshot</h2>
+        <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Status</dt>
+            <dd class="mt-1 text-sm font-bold {% if place.verified %}text-emerald-700{% else %}text-amber-700{% endif %}">{% if place.verified %}Verified{% else %}Pending{% endif %}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Listed by</dt>
+            <dd class="mt-1 truncate text-sm font-bold text-slate-900">{{ place.business.name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Zone</dt>
+            <dd class="mt-1 text-sm font-bold text-slate-900">{{ place.zone.name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium uppercase tracking-wide text-slate-400">Last updated</dt>
+            <dd class="mt-1 text-sm font-bold text-slate-900">{{ place.updated_at|date:"M j, Y" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {% if opening_hours %}
+        <section class="mt-8">
+          <h2 class="text-lg font-bold text-slate-900">Opening hours</h2>
+          <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+            {% for hours in opening_hours %}
+              <li class="card flex justify-between gap-4 px-4 py-3 text-sm">
+                <span class="font-semibold text-slate-700">{{ hours.get_weekday_display }}</span>
+                <span class="text-slate-600">{% if hours.is_closed %}Closed{% else %}{{ hours.opens_at|time:"g:i A" }}–{{ hours.closes_at|time:"g:i A" }}{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {% if current_signals or business_updates %}
+        <section class="mt-8">
+          <h2 class="text-lg font-bold text-slate-900">Current updates</h2>
+          <ul class="mt-3 space-y-3">
+            {% for signal in current_signals %}
+              <li class="card p-4">
+                <p class="font-semibold text-slate-900">{{ signal.signal_type.label }}: {{ signal.value }}</p>
+                {% if signal.note %}<p class="mt-1 text-sm text-slate-600">{{ signal.note }}</p>{% endif %}
+                {% if user.is_authenticated and not is_owner %}
+                  <form method="post" action="{% url 'signal_report_create' pk=signal.pk %}" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="reason" value="INCORRECT">
+                    <button class="text-xs font-semibold text-emerald-700" type="submit">Report incorrect signal</button>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+            {% for update in business_updates %}
+              <li class="card p-4">
+                <p class="font-semibold text-slate-900">{{ update.get_update_type_display }}</p>
+                <p class="mt-1 text-sm text-slate-600">{{ update.message }}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      {% if place.description %}
+        <section class="mt-8">
+          <h2 class="text-lg font-bold text-slate-900">About this place</h2>
+          <p class="mt-2 whitespace-pre-line leading-relaxed text-slate-600">{{ place.description }}</p>
+        </section>
+      {% endif %}
+
+      {# Quick facts = amenities #}
+      <section class="mt-8">
+        <h2 class="text-lg font-bold text-slate-900">Quick facts</h2>
+        {% if place.place_amenities.all %}
+          <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {% for pa in place.place_amenities.all %}
+              <li class="card flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-slate-700">
+                <svg class="h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                {{ pa.amenity.name }}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="mt-2 text-sm text-slate-500">No features listed yet.</p>
+        {% endif %}
+      </section>
+
+      {% if place.approved_photos %}
+        <section class="mt-8">
+          <h2 class="text-lg font-bold text-slate-900">Photos</h2>
+          <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {% for photo in place.approved_photos %}
+              <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:place.name }}" loading="lazy" class="aspect-[4/3] w-full rounded-2xl object-cover">
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <section class="mt-8" aria-labelledby="reviews-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="reviews-heading" class="text-lg font-bold text-slate-900">Visitor reviews</h2>
+            {% if place.rating_average %}<p class="mt-1 text-sm text-slate-600">{{ place.rating_average|floatformat:1 }} out of 5 · {{ place.review_count }} approved review{{ place.review_count|pluralize }}</p>{% else %}<p class="mt-1 text-sm text-slate-500">No approved reviews yet.</p>{% endif %}
+          </div>
+          {% if can_review %}<a class="btn btn-secondary btn-sm" href="{% url 'review_create' slug=place.slug %}">Write a review</a>{% endif %}
+        </div>
+        <ul class="mt-4 space-y-3">
+          {% for review in reviews %}
+            <li class="card p-4">
+              <p class="font-semibold text-slate-900">{{ review.rating }} / 5{% if review.title %} · {{ review.title }}{% endif %}</p>
+              <p class="mt-1 text-sm text-slate-600">{{ review.body }}</p>
+              <p class="mt-2 text-xs text-slate-500">{{ review.reviewer_name }} · {{ review.created_at|date:"M j, Y" }}</p>
+              {% if user.is_authenticated and review.user_id == user.id %}
+                <div class="mt-2 flex gap-3">
+                  <a class="text-xs font-semibold text-emerald-700" href="{% url 'review_edit' pk=review.pk %}">Edit review</a>
+                  <form method="post" action="{% url 'review_delete' pk=review.pk %}">
+                    {% csrf_token %}
+                    <button class="text-xs font-semibold text-red-700" type="submit">Delete review</button>
+                  </form>
+                </div>
+              {% endif %}
+              {% if user.is_authenticated and review.user_id != user.id %}
+                <a class="mt-2 inline-block text-xs font-semibold text-emerald-700" href="{% url 'review_report_create' pk=review.pk %}">Report review</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    {# ---------- Action column ---------- #}
+    <aside>
+      <div class="card p-5 lg:sticky lg:top-24">
+        <p class="text-sm font-semibold text-slate-500">Ready to go?</p>
+        <div class="mt-3 space-y-3">
+          <form method="post" action="{% url 'contact_event_create' slug=place.slug %}">
+            {% csrf_token %}
+            <button type="submit" name="event_type" value="DIRECTIONS" class="btn btn-primary btn-lg w-full">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8-8-2Z"/></svg>
+            Get directions
+            </button>
+          </form>
+          {% if place.business.phone %}
+            <form method="post" action="{% url 'contact_event_create' slug=place.slug %}">
+              {% csrf_token %}
+              <button type="submit" name="event_type" value="PHONE" class="btn btn-secondary btn-lg w-full">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+              Call {{ place.business.phone }}
+              </button>
+            </form>
+            <form method="post" action="{% url 'contact_event_create' slug=place.slug %}">
+              {% csrf_token %}
+              <button type="submit" name="event_type" value="WHATSAPP" class="btn btn-secondary btn-lg w-full">Message on WhatsApp</button>
+            </form>
+          {% endif %}
+          {% if place.business.website %}
+            <form method="post" action="{% url 'contact_event_create' slug=place.slug %}">
+              {% csrf_token %}
+              <button type="submit" name="event_type" value="WEBSITE" class="btn btn-secondary btn-lg w-full">Visit website</button>
+            </form>
+          {% endif %}
+          {% if is_owner %}
+            <a href="{% url 'place_edit' slug=place.slug %}" class="btn btn-ghost btn-lg w-full">Edit this place</a>
+            <a href="{% url 'opening_hours_edit' slug=place.slug %}" class="btn btn-ghost btn-lg w-full">Manage opening hours</a>
+            <a href="{% url 'place_signal_create' slug=place.slug %}" class="btn btn-ghost btn-lg w-full">Submit a live update</a>
+          {% elif place.verified %}
+            <a href="{% url 'correction_create' slug=place.slug %}" class="btn btn-ghost btn-lg w-full">Suggest a correction</a>
+          {% endif %}
+        </div>
+
+        <div class="mt-5 flex items-center gap-3 border-t border-slate-100 pt-5">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-100 font-bold text-emerald-800">
+            {% if place.business.logo %}<img src="{{ place.business.logo.url }}" alt="" class="h-full w-full object-cover">{% else %}{{ place.business.name|slice:":1"|upper }}{% endif %}
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-bold text-slate-900">{{ place.business.name }}</p>
+            <p class="text-xs text-slate-500">Business</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  {% if related_places %}
+    <section class="mt-14">
+      <h2 class="h2">You might also like</h2>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {% for related in related_places %}{% include 'components/place_card.html' with place=related %}{% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

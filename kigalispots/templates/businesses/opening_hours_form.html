@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage opening hours — KigaliSpots{% endblock %}
+
+{% block content %}
+<div class="container-page max-w-3xl py-8">
+  <a href="{% url 'dashboard' %}" class="text-sm font-medium text-slate-500 hover:text-emerald-700">&larr; Back to dashboard</a>
+  <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900">Opening hours</h1>
+  <p class="mt-1 text-slate-500">{{ place.name }} · Add multiple intervals for a day if needed; give each interval a different order number.</p>
+  <form method="post" class="card mt-6 space-y-5 p-6 sm:p-8">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<div class="field-error">{{ formset.non_form_errors }}</div>{% endif %}
+    {% for form in formset %}
+      <div class="grid gap-3 border-b border-slate-100 pb-5 sm:grid-cols-5 sm:items-end">
+        {{ form.id }}
+        <div>{% include 'components/form_field.html' with field=form.weekday %}</div>
+        <div>{% include 'components/form_field.html' with field=form.opens_at %}</div>
+        <div>{% include 'components/form_field.html' with field=form.closes_at %}</div>
+        <div>{% include 'components/form_field.html' with field=form.sort_order %}</div>
+        <label class="flex items-center gap-2 text-sm text-slate-600">{{ form.is_closed }} Closed</label>
+        <label class="flex items-center gap-2 text-sm text-slate-600">{{ form.DELETE }} Remove interval</label>
+        {% for error in form.non_field_errors %}<p class="field-error sm:col-span-5">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="flex justify-end gap-3">
+      <a href="{% url 'dashboard' %}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save hours</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

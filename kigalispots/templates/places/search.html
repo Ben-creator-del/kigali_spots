@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Discover places in Kigali — KigaliSpots{% endblock %}
+
+{% block content %}
+{# ========== HERO ========== #}
+<section class="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-emerald-100 pb-14 pt-10 sm:pt-12">
+  <div class="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-emerald-200/50 blur-3xl"></div>
+  <div class="container-page relative">
+    <p class="eyebrow">Discover</p>
+    <h1 class="h1 mt-2">Explore the best places in <span class="text-emerald-700">Kigali</span></h1>
+    <p class="lead mt-3 max-w-xl">Find restaurants, cafés, workspaces, hotels and more. Search, filter and discover places that match your vibe.</p>
+  </div>
+</section>
+
+{# One form drives everything. Only #results is swapped by HTMX. Without JavaScript it still works as a normal GET form. #}
+<form id="discover-form"
+      action="{% url 'place_search' %}" method="get"
+      hx-get="{% url 'place_search' %}"
+      hx-target="#results" hx-swap="innerHTML"
+      hx-push-url="true" hx-indicator="#results"
+      hx-trigger="change, submit, keyup changed delay:400ms from:#q">
+
+  {# ----- Search bar ----- #}
+  <div class="container-page -mt-8 relative z-10">
+    <div class="card flex flex-col gap-3 p-3 lg:flex-row lg:items-center">
+      <div class="relative min-w-0 flex-1">
+        <svg class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <label for="q" class="sr-only">Search places</label>
+        <input id="q" name="q" type="search" value="{{ q }}" autocomplete="off" placeholder="Search places, intents or keywords..." class="field-input !pl-12">
+      </div>
+      <div class="grid grid-cols-2 gap-3 lg:flex lg:w-auto">
+        <div class="lg:w-48">
+          <label for="zone" class="sr-only">Zone</label>
+          <select id="zone" name="zone" class="field-select">
+            <option value="">All zones</option>
+            {% for z in zones %}<option value="{{ z.slug }}" {% if selected_zone == z.slug %}selected{% endif %}>{{ z.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="lg:w-48">
+          <label for="category" class="sr-only">Category</label>
+          <select id="category" name="category" class="field-select">
+            <option value="">All categories</option>
+            {% for category in categories %}<option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="lg:w-48">
+          <label for="sort" class="sr-only">Sort by</label>
+          <select id="sort" name="sort" class="field-select">
+            {% for key, label in sort_options %}<option value="{{ key }}" {% if sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <input type="hidden" name="near_lat" value="{{ request.GET.near_lat }}">
+      <input type="hidden" name="near_lng" value="{{ request.GET.near_lng }}">
+      <input type="hidden" name="radius_m" value="{{ request.GET.radius_m|default:'5000' }}">
+      <button type="submit" class="btn btn-primary lg:px-8">Search</button>
+    </div>
+  </div>
+
+  {# ----- Intent chips ----- #}
+  <div class="container-page mt-6">
+    <div class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="radiogroup" aria-label="Browse by intent">
+      <label class="shrink-0">
+        <input type="radio" name="intent" value="" class="peer sr-only" {% if not selected_intent %}checked{% endif %}>
+        <span class="chip">All</span>
+      </label>
+      {% for intent in intents %}
+        <label class="shrink-0">
+          <input type="radio" name="intent" value="{{ intent.slug }}" class="peer sr-only" {% if selected_intent == intent.slug %}checked{% endif %}>
+          <span class="chip">{% include 'components/intent_icon.html' with slug=intent.slug size='sm' %}{{ intent.name }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ----- Filters + results ----- #}
+  <div class="container-page mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
+
+    <aside>
+      <div class="card p-5 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Filters</h2>
+          {% if has_filters %}<a href="{% url 'place_search' %}" class="text-sm font-semibold text-emerald-700">Clear all</a>{% endif %}
+        </div>
+
+        <fieldset class="mt-5">
+          <legend class="mb-3 text-sm font-semibold text-slate-700">Maximum price level</legend>
+          <select name="price_level" class="field-select" aria-label="Maximum price level">
+            <option value="">Any price</option>
+            {% for level, label in price_levels %}<option value="{{ level }}" {% if selected_price_level == level|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </fieldset>
+
+        <fieldset class="mt-5">
+          <legend class="mb-3 text-sm font-semibold text-slate-700">Minimum rating</legend>
+          <select name="rating_min" class="field-select" aria-label="Minimum rating">
+            <option value="">Any rating</option>
+            {% for value in rating_thresholds %}<option value="{{ value }}" {% if selected_rating_min == value %}selected{% endif %}>{{ value }}+ stars</option>{% endfor %}
+          </select>
+        </fieldset>
+
+        <div class="mt-5">
+          <button type="button" class="btn btn-secondary w-full" data-use-location>Sort nearest to me</button>
+          <p data-location-status class="mt-2 text-xs text-slate-500" aria-live="polite"></p>
+        </div>
+
+        <fieldset class="mt-5">
+          <legend class="mb-3 text-sm font-semibold text-slate-700">Features</legend>
+          <div class="space-y-2.5 amenity-filter-list">
+            {% for amenity in amenities %}
+              <label class="amenity-filter-option{% if amenity.slug in selected_amenities %} is-selected{% endif %}">
+                <input type="checkbox" name="amenity" value="{{ amenity.slug }}" class="h-4 w-4 rounded border-slate-300 accent-emerald-700" {% if amenity.slug in selected_amenities %}checked{% endif %}>
+                <span>{{ amenity.name }}</span>
+                <span class="amenity-filter-check" aria-hidden="true">✓</span>
+              </label>
+            {% empty %}
+              <p class="text-sm text-slate-400">No features yet.</p>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </div>
+    </aside>
+
+    <section aria-live="polite">
+      <div id="results">{% include 'places/_list.html' %}</div>
+    </section>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}KigaliSpots — Discover the right place in Kigali{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Discover places in Kigali by what you need: eat, work, date, stay or meet.{% endblock %}">
+  <meta name="theme-color" content="#07111f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2359e3ad' d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'css/design-system.css' %}">
+  <link rel="stylesheet" href="{% static 'css/legacy-utilities.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="page-loader" aria-hidden="true"><span class="loader-mark"></span></div>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  {% include 'components/navbar.html' %}
+  <main id="main-content">
+    {% if messages %}
+      <div class="container-page flash-messages" id="flash-messages">
+        {% for message in messages %}
+          <div role="alert" class="flash-message">
+            <span>{{ message }}</span>
+            <button type="button" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block footer %}{% include 'components/footer.html' %}{% endblock %}
+  <script src="{% static 'js/ui.js' %}" defer></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

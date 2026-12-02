@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Report review — KigaliSpots{% endblock %}
+
+{% block content %}
+<section class="container-page max-w-2xl py-10">
+  <a class="text-sm font-semibold text-slate-500" href="{% url 'place_detail' slug=review.place.slug %}">&larr; Back to {{ review.place.name }}</a>
+  <h1 class="h2 mt-4">Report a review</h1>
+  <div class="card mt-5 p-5">
+    <p class="font-semibold">{{ review.rating }} / 5{% if review.title %} · {{ review.title }}{% endif %}</p>
+    <p class="mt-2 text-sm text-slate-600">{{ review.body }}</p>
+  </div>
+  <form method="post" class="card mt-5 space-y-4 p-6">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="field-error">{{ form.non_field_errors }}</div>{% endif %}
+    {% include 'components/form_field.html' with field=form.reason %}
+    {% include 'components/form_field.html' with field=form.details %}
+    <button class="btn btn-primary" type="submit">Submit report</button>
+  </form>
+</section>
+{% endblock %}
