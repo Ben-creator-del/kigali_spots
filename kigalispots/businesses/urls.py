@@ -26,6 +26,7 @@ urlpatterns = [
     path("business/members/<uuid:pk>/remove/", BusinessMemberRemoveView.as_view(), name="business_member_remove"),
     path("business/create/", BusinessCreateView.as_view(), name="business_create"),
     path("business/<slug:slug>/edit/", BusinessUpdateView.as_view(), name="business_edit"),
+    path("business/<slug:slug>/transfer/", BusinessOwnershipTransferView.as_view(), name="business_owner_transfer"),
     path("places/create/", PlaceCreateView.as_view(), name="place_create"),
     path("places/<slug:slug>/edit/", PlaceUpdateView.as_view(), name="place_edit"),
     path("places/<slug:slug>/hours/", OpeningHoursManageView.as_view(), name="opening_hours_edit"),
